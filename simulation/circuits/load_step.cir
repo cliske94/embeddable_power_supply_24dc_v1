@@ -1,0 +1,18 @@
+* load_step
+Vm m1 0 dc 24
+Rm m1 m2 0.02
+Lm m2 mod 5e-07
+
+* module output node "mod" -> J4 -> Q1 -> eFuse -> "efo" -> L1 -> "vcc" (output terminal)
+Rpath mod efo 0.0693
+C6 efo 0 1u
+L1 efo l1a 2.2u
+RL1 l1a vcc 3.6m
+C4 vcc c4a 470u
+RC4 c4a 0 0.04
+C5 vcc c5a 1u
+RC5 c5a 0 5m
+
+Iload vcc 0 pwl(0 0.5 1m 0.5 1.001m 5 3m 5 3.001m 0.5 6m 0.5)
+.tran 0.5u 6m
+.end

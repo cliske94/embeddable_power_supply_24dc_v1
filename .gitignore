@@ -1,0 +1,9 @@
+# KiCad lock/backup/cache files
+*.lck
+*-backups/
+*.kicad_prl
+fp-info-cache
+hardware/_measure/
+__pycache__/
+# Manufacturer datasheets are copyrighted; download links are in datasheets/README.md
+datasheets/*.pdf

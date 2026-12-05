@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "eps24") (type "KiCad") (uri "${KIPRJMOD}/footprints/eps24.pretty") (options "") (descr "EPS-24DC project footprints"))
+)

@@ -1,0 +1,17 @@
+* ripple
+Vdc m0 0 dc 24
+Vrip mod m0 pulse(-0.1 0.1 0 4.99u 4.99u 0.01u 10u)
+
+* module output node "mod" -> J4 -> Q1 -> eFuse -> "efo" -> L1 -> "vcc" (output terminal)
+Rpath mod efo 0.0693
+C6 efo 0 1u
+L1 efo l1a 2.2u
+RL1 l1a vcc 3.6m
+C4 vcc c4a 470u
+RC4 c4a 0 0.04
+C5 vcc c5a 1u
+RC5 c5a 0 5m
+
+Rload vcc 0 4.8
+.tran 20n 3m 2.9m
+.end

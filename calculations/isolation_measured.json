@@ -1,0 +1,27 @@
+{
+ "S1_S2": {
+  "creepage": 6.0055,
+  "clearance": 6.7
+ },
+ "MAINS_SELV": {
+  "creepage": 119.5
+ },
+ "SELV_PE": {
+  "creepage": 3.575
+ },
+ "LN": {
+  "creepage": 5.0
+ },
+ "MAINS_PE": {
+  "creepage": 4.5
+ },
+ "SELV_HOLE": {
+  "geometry": 6.0
+ },
+ "MAINS_HOLE": {
+  "geometry": 33.28
+ },
+ "MAINS_EDGE": {
+  "geometry": 5.05
+ }
+}

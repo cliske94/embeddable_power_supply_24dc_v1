@@ -1,0 +1,33 @@
+{
+ "generated": "2026-12-04",
+ "conditions": {
+  "mains_nominal_max": 240,
+  "working_voltage": 250,
+  "peak_working": 340,
+  "ovc": "II",
+  "transient": 2500,
+  "transient_ovc3": 4000,
+  "temp_overvoltage": 2000,
+  "pollution_degree": 2,
+  "material_group": "IIIb",
+  "altitude_m": 2000
+ },
+ "required": {
+  "clearance_basic": 1.5,
+  "clearance_reinforced": 3.0,
+  "creepage_basic": 2.5,
+  "creepage_reinforced": 5.0
+ },
+ "design": {
+  "LN": 2.5,
+  "MAINS_PE": 4.0,
+  "MAINS_SELV": 8.0,
+  "SELV_PE": 3.0,
+  "S1_S2": 6.0,
+  "MAINS_EDGE": 4.0,
+  "MAINS_HOLE": 7.0,
+  "SELV_HOLE": 6.0
+ },
+ "slot_width": 2.0,
+ "x_groove": 1.0
+}
