@@ -60,6 +60,10 @@ BARRIERS = [
     ('S1_S2', 'S1 to S2 (channel 1 to channel 2)', 'functional (customer requirement: galvanic isolation)', None, 1.5, 6.0,
      'Not a safety barrier (both ES1). 6 mm plus a 2 mm routed slot keeps a 1.5 kVac channel-to-channel hipot well inside air '
      'breakdown and stops a channel-1 fault arc from reaching channel 2.'),
+    ('S_LOG', 'S1, S2 to network/logic domain LOG (v2)', 'functional (keeps COM1-COM2 isolation through the monitoring circuits)', None, 1.5, 6.0,
+     'Same basis as S1-S2: the LOG domain sits in series between the channels, so each barrier alone must stand the 1.5 kVac '
+     'channel hipot. Bridged only by XP ITQ2405SA-H (3 kVDC) and TI ISO1644DW (5 kVrms, 8 mm package creepage); ITQ pads reduced '
+     'to 1.5 mm so pin 3 to pin 6 is 6.12 mm. Each boundary also has a 2 mm routed slot.'),
     ('MAINS_EDGE', 'Mains copper to board edge', 'basic (board edge may touch earthed metal)', cl_basic, cp_basic, 4.0,
      'Edge of a board on metal standoffs can be within mm of an earthed panel.'),
     ('MAINS_HOLE', 'Mains copper to mounting hole wall', 'basic (metal screw is earthed)', cl_basic, cp_basic, 7.0,
@@ -135,7 +139,9 @@ The design value is the DRC floor for the netclass pair; it is always ≥ the re
 |---|---|---|---|---|---|---|---|
 """ + '\n'.join(rows) + f"""
 
-Netclasses: **Mains** = /L_IN, /L_F, /N_IN · **PE** = /PE · **S1** = /V1_*, /VCC1, /COM1 · **S2** = /V2_*, /VCC2, /COM2.
+Netclasses: **Mains** = /L_IN, /L_F, /N_IN · **PE** = /PE · **S1** = /V1_*, /VCC1, /COM1 · **S2** = /V2_*, /VCC2, /COM2 ·
+**LOG** (v2 network/logic domain) = /LG_*. LOG is SELV and is checked against Mains (8 mm), PE (3 mm) and the mounting
+holes like S1/S2.
 
 ## 5. How the board was checked
 
@@ -158,12 +164,15 @@ Netclasses: **Mains** = /L_IN, /L_F, /N_IN · **PE** = /PE · **S1** = /V1_*, /V
 | COM1, COM2 ↔ PE | Module O/P-FG insulation, 1.5 kVac | No connection from COM to PE on the carrier (checked by netlist: /COM1 and /COM2 contain no PE node); 3 mm floor |
 | COM1 ↔ COM2 | Two separate modules; series path O/P1–FG–O/P2 | Separate copper regions, 6 mm floor + 2 mm slot, separate connectors, no shared sense or LED circuits |
 | COM ↔ N | Module I/P-O/P barrier | No connection on the carrier |
+| COM1, COM2 ↔ network logic (v2) | XP ITQ2405SA-H isolated DC/DC, 3 kVDC; TI ISO1644DW, 5 kVrms | 6 mm floor + 2 mm slot per boundary (S_LOG); only these four parts bridge; checked by netlist (no net spans S and LOG) |
+| Network logic ↔ Ethernet cable (v2) | HanRun HR911105A magnetics, 1500 Vrms (IEEE 802.3) | Cable shield to logic ground through 1 nF 2 kV ∥ 1 MΩ only; no PE connection |
 
 ## 7. Items to confirm before a safety review
 
 * Check every transcribed table row against the purchased editions of IEC 62368-1, IEC 60664-1 and, for the end product, IEC 61010-1 / 61010-2-201.
 * WAGO 236-203 rated voltage and approvals (datasheet not obtained; see `datasheets/README.md`).
 * TMOV14RP275E body dimensions (footprint outline is an assumption).
+* v2: HR911105A isolation rating and the ITQ2405SA-H -H option (3 kVDC) on the ordered parts; hipot channel-to-network (1.5 kVac) on the first article.
 * Harness wire insulation rating for the mains harness (specify UL 1015, 600 V, 18 AWG) and routing that keeps mains wires away from the SELV terminals.
 * Hipot of the assembled board: I/P–O/P 4 kVac is a type test of the module; on the assembled carrier test at the routine level agreed with the test house (typically 3 kVac I/P–O/P for reinforced at 240 V, 1.5 kVac I/P–PE) with the modules fitted.
 """

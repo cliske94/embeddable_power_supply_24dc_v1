@@ -76,9 +76,47 @@ L = [
  ('standoffs metal', 6, 'M3x10 hex', 'TBD', 'TBD', 'M3 x 10 mm hex standoff, brass/steel, dia <= 6 mm (module FG bond)', '-', '-', '-', '-', '-', '-', 0.30, 0.15, 0.08, 'E', 'designer estimate', '-', 'Commodity (part number to be selected)', '-'),
  ('standoffs nylon', 2, 'M3x10 nylon', 'TBD', 'TBD', 'M3 x 10 mm nylon standoff (module bottom-left hole, insulated)', '-', '-', '-', '-', '-', '-', 0.20, 0.10, 0.05, 'E', 'designer estimate', '-', 'Commodity (part number to be selected)', '-'),
  ('screws/washers', 16, 'M3 set', 'TBD', 'TBD', 'M3 screws, serrated/star washers on FG and H1', '-', '-', '-', '-', '-', '-', 0.05, 0.03, 0.02, 'E', 'designer estimate', '-', 'Commodity', '-'),
- ('PCB', 1, 'EPS-24DC v1', 'fab TBD', '-', 'PCB 205 x 126 mm, 2 layers, 2 oz outer, FR-4 1.6 mm, HASL LF, 1 routed slot', '-', '-', '-', '-', '-', '-',
-  15.00, 6.50, 3.80, 'E', 'designer estimate (proto price per board in a 5-pc order)', '-', 'Many fabs', '-'),
+ ('PCB', 1, 'EPS-24DC v2', 'fab TBD', '-', 'PCB 205 x 180 mm, 2 layers, 2 oz outer, FR-4 1.6 mm, HASL LF, routed isolation slots', '-', '-', '-', '-', '-', '-',
+  19.00, 8.80, 5.20, 'E', 'designer estimate (proto price per board in a 5-pc order)', '-', 'Many fabs', '-'),
 ]
+# ---- v2: channel monitors (refs 1xx / 2xx) and isolated network/logic domain (refs 3xx). All prices are E (designer estimates).
+def _e(refs, value, mfr, mpn, descr, pkg, v, i, iso, p1, p100, p1k, src, alt='-', ds='-'):
+    return (refs, len(refs.split(',')), value, mfr, mpn, descr, pkg, v, i, '-', iso, '-40..+85 C', p1, p100, p1k, 'E', 'designer estimate', ds, src, alt)
+V2 = [
+ _e('PS101,PS201', 'ITQ2405SA-H', 'XP Power', 'ITQ2405SA-H', 'Isolated DC/DC 6 W, 9-36 V in, 5 V 1.2 A out (logic supply)', 'SIP-7', '36 V in', '1.2 A', '3000 VDC (-H)', 9.50, 7.80, 6.50, 'Single source (XP Power)', 'Recom R05-type 3 kV SIP (new footprint)', 'xppower.com ITQ'),
+ _e('U103,U203', 'ISO1644DWR', 'Texas Instruments', 'ISO1644DWR', 'I2C isolator + 3 GPIO, 5 kVrms, default-low outputs', 'SOIC-16W', '5.5 V', '-', '5000 Vrms reinforced', 4.20, 3.10, 2.40, 'Single source (TI)', 'ADuM1250 + separate GPIO isolator (different footprint)', 'ti.com iso1644.pdf'),
+ _e('U102,U202', 'ADS1115IDGSR', 'Texas Instruments', 'ADS1115IDGSR', '16-bit 4-ch I2C ADC', 'VSSOP-10', '5.5 V', '-', '-', 4.80, 3.30, 2.40, 'Single source (TI); widely stocked', '-', 'ti.com ads1115.pdf'),
+ _e('U101,U201', 'LM2936MP-3.3', 'Texas Instruments', 'LM2936MP-3.3/NOPB', 'LDO 40 V 50 mA 3.3 V (channel side)', 'SOT-223', '40 V', '50 mA', '-', 1.30, 0.85, 0.60, 'Single source (TI)', '-', 'ti.com lm2936.pdf'),
+ _e('U301', 'AP7361C-33E', 'Diodes Inc.', 'AP7361C-33E-13', 'LDO 1 A 3.3 V (logic)', 'SOT-223', '6 V', '1 A', '-', 0.50, 0.30, 0.20, 'Multi-source class', '-', 'diodes.com AP7361C'),
+ _e('U302', 'STM32G0B1CBT6', 'STMicroelectronics', 'STM32G0B1CBT6', 'MCU Cortex-M0+ 64 MHz, 128 KB flash', 'LQFP-48', '3.6 V', '-', '-', 3.60, 2.60, 1.90, 'Single source (ST)', 'STM32G0B1CBT6N / G071CBT6 (less RAM)', 'st.com'),
+ _e('U304', 'W5500', 'WIZnet', 'W5500', 'Hardwired TCP/IP Ethernet controller with PHY', 'LQFP-48', '3.6 V', '-', '-', 3.90, 3.00, 2.40, 'Single source (WIZnet)', '-', 'wiznet.io W5500 datasheet'),
+ _e('U303', '24AA02E48', 'Microchip', '24AA02E48T-I/OT', 'I2C EEPROM with factory EUI-48 MAC', 'SOT-23-5', '5.5 V', '-', '-', 0.40, 0.30, 0.25, 'Single source (Microchip)', '-', 'microchip.com 24AA02E48'),
+ _e('J303', 'HR911105A', 'HanRun', 'HR911105A', 'RJ45 with integrated magnetics and LEDs', 'THT', '-', '-', '1500 Vrms (magnetics)', 1.80, 1.10, 0.80, 'Multi-source clones', 'Bel MagJack 08B0-1X1T-36-F (verify footprint)', 'hanrun HR911105A'),
+ _e('Y301', '25MHz', 'Abracon', 'ABLS-25.000MHZ-B4-T', 'Crystal 25 MHz 18 pF', 'HC49-SD', '-', '-', '-', 0.45, 0.28, 0.20, 'Multi-source', 'any 25 MHz HC49-SD 18 pF, ESR <= 40 ohm', 'abracon.com'),
+ _e('J301', 'SWD', 'Samtec', 'FTSH-105-01-L-DV-K', 'Header 2x5 1.27 mm (Cortex debug)', 'SMD', '-', '-', '-', 2.20, 1.40, 1.00, 'Single source', 'any 2x5 1.27 mm (may be unpopulated in production)', '-'),
+ _e('J302', 'UART', 'Amphenol', '77311-118-03LF', 'Header 1x3 2.54 mm', 'THT', '-', '-', '-', 0.20, 0.10, 0.06, 'Commodity', '-', '-'),
+ _e('SW301', 'TL3342', 'E-Switch', 'TL3342F160QG', 'Tactile switch (factory reset)', 'SMD', '12 V', '50 mA', '-', 0.30, 0.18, 0.12, 'Multi-source', '-', '-'),
+ _e('F101,F201', '0.5A 63V', 'Littelfuse', '0466.500NR', 'Fuse 0.5 A fast 63 V (auxiliary supply)', '1206', '63 V', '0.5 A', '-', 0.40, 0.22, 0.15, 'Multi-source class', '-', 'littelfuse.com 466'),
+ _e('D101,D201', 'SS14', 'onsemi', 'SS14', 'Schottky 1 A 40 V (5 V OR)', 'SMA', '40 V', '1 A', '-', 0.15, 0.06, 0.03, 'Multi-source', '-', '-'),
+ _e('D102,D202', 'BAT54WS', 'Nexperia', 'BAT54WS', 'Schottky 30 V (FLT sense)', 'SOD-323', '30 V', '0.2 A', '-', 0.10, 0.04, 0.02, 'Multi-source', '-', '-'),
+ _e('Q101,Q201', 'BSS138', 'onsemi', 'BSS138', 'N-MOSFET (SHDN pull-down)', 'SOT-23', '50 V', '0.22 A', '-', 0.15, 0.06, 0.03, 'Multi-source', '-', '-'),
+ _e('D301,D302', 'LED G/Y', 'Lite-On', 'LTST-C191KGKT / KSKT', 'LED 0603 green (RUN), yellow (MODBUS)', '0603', '-', '30 mA', '-', 0.25, 0.08, 0.04, 'Multi-source', '-', '-'),
+ _e('TH101,TH201', '10k NTC', 'Murata', 'NCP18XH103F03RB', 'NTC 10 k B3380', '0603', '-', '-', '-', 0.20, 0.08, 0.05, 'Multi-source', '-', '-'),
+ _e('C101,C201', '10u 50V X7R', 'Murata', 'GRM32ER71H106KA12L', 'MLCC 10 uF 50 V X7R', '1210', '50 V', '-', '-', 0.60, 0.30, 0.20, 'Multi-source', '-', '-'),
+ _e('C104,C204', '10u 16V Ta', 'KEMET', 'T491A106K016AT', 'Tantalum 10 uF 16 V (LDO stability)', 'EIA-3216', '16 V', '-', '-', 0.35, 0.18, 0.12, 'Multi-source', '-', '-'),
+ _e('C103,C203', '1u 100V X7R', 'Murata', 'GRM31CR72A105KA01L', 'MLCC 1 uF 100 V X7R', '1206', '100 V', '-', '-', 0.25, 0.10, 0.05, 'Multi-source', '-', '-'),
+ _e('C326', '1n 2kV', 'KEMET', 'C1808C102KGRACTU', 'MLCC 1 nF 2 kV (RJ45 shield)', '1808', '2 kV', '-', '-', 0.60, 0.35, 0.25, 'Multi-source', '-', '-'),
+ _e('C102,C202,C302,C315,C316', '10u 10V', 'Murata', 'GRM21BR61A106KE19L', 'MLCC 10 uF 10 V', '0805', '10 V', '-', '-', 0.15, 0.05, 0.03, 'Multi-source', '-', '-'),
+ _e('C301', '22u 10V', 'Murata', 'GRM31CR61A226KE19L', 'MLCC 22 uF 10 V', '1206', '10 V', '-', '-', 0.30, 0.12, 0.08, 'Multi-source', '-', '-'),
+ _e('C305,C318', '4.7u', 'Murata', 'GRM188R61A475KE15D', 'MLCC 4.7 uF 10 V', '0603', '10 V', '-', '-', 0.10, 0.03, 0.02, 'Multi-source', '-', '-'),
+ _e('C105,C106,C107,C109,C110,C205,C206,C207,C209,C210,C303,C304,C306,C307,C308,C309,C310,C311,C312,C313,C314,C317', '100n', 'Murata', 'GRM188R71H104KA93D', 'MLCC 100 nF 50 V X7R', '0603', '50 V', '-', '-', 0.10, 0.01, 0.005, 'Multi-source', '-', '-'),
+ _e('C108,C208,C319,C325,C322,C323,C324,C320,C321', 'small MLCC', 'Murata', 'GRM188 series (10n/22n/6.8n X7R, 18p C0G)', 'MLCC 0603 small values (see schematic per ref)', '0603', '50 V', '-', '-', 0.10, 0.01, 0.005, 'Multi-source', '-', '-'),
+ _e('L301', '120R@100M', 'Murata', 'BLM18PG121SN1D', 'Ferrite bead (3V3A)', '0603', '-', '2 A', '-', 0.10, 0.03, 0.02, 'Multi-source', '-', '-'),
+ _e('R106,R206', '10k 0.1%', 'YAGEO', 'RT0603BRD0710KL', 'Resistor 0.1 % 0603 (IMON)', '0603', '75 V', '-', '-', 0.30, 0.10, 0.06, 'Multi-source', '-', '-'),
+ _e('R101,R102,R201,R202,R103,R104,R203,R204,R105,R205,R107,R207,R108,R208,R109,R209,R110,R210,R111,R211,R112,R212,R113,R213,R301,R302,R303,R304,R305,R306,R307,R308,R309,R310,R311,R312', 'R 0603', 'YAGEO', 'RC0603FR-07 series', 'Resistors 1 % 0603 (values per schematic)', '0603', '75 V', '-', '-', 0.10, 0.01, 0.004, 'Multi-source', '-', 'yageo.com RC series'),
+ _e('R313', '1M', 'YAGEO', 'RC1206FR-071ML', 'Resistor 1 M 1206 (shield bleed)', '1206', '200 V', '-', '-', 0.10, 0.01, 0.005, 'Multi-source', '-', '-'),
+]
+L = [r for r in L if r[0] != 'PCB'] + V2 + [r for r in L if r[0] == 'PCB']
 HEAD = ['Refs', 'Qty', 'Value', 'Manufacturer', 'MPN', 'Description', 'Package', 'Voltage rating', 'Current rating', 'Power rating',
         'Isolation rating', 'Temperature rating', 'Unit price 1 (USD)', 'Unit price 100 (USD)', 'Unit price 1000 (USD)', 'Price status',
         'Price source', 'Datasheet', 'Availability / sourcing', 'Alternate']
@@ -90,8 +128,9 @@ tot = [sum(r[1] * r[12 + k] for r in L) for k in range(3)]
 mod = [sum(r[1] * r[12 + k] for r in L if r[4] == 'LOP-300-24') for k in range(3)]
 pcb = [sum(r[1] * r[12 + k] for r in L if r[0] == 'PCB') for k in range(3)]
 harness = [sum(r[1] * r[12 + k] for r in L if r[0].startswith('harness') or r[0].startswith('standoff') or r[0].startswith('screw')) for k in range(3)]
-rest = [tot[k] - mod[k] - pcb[k] - harness[k] for k in range(3)]
-ASSY = [0.0, 12.0, 6.0]        # E: SMT + THT assembly per board (contract), prototype hand-built (labour not costed)
+net2 = [sum(r[1] * r[12 + k] for r in V2) for k in range(3)]
+rest = [tot[k] - mod[k] - pcb[k] - harness[k] - net2[k] for k in range(3)]
+ASSY = [0.0, 18.0, 9.0]        # E: SMT + THT assembly per board (contract), prototype hand-built (labour not costed)
 HARN = [0.0, 4.0, 2.0]         # E: harness crimping per board (2 AC + 2 DC harnesses)
 TEST = [0.0, 5.0, 3.0]         # E: functional + hipot routine test per board
 n_lines = len([r for r in L])
@@ -113,8 +152,9 @@ Generated by `scripts/cost_calcs.py`. Pricing date: **{DATE}**. Currency: USD, e
 |---|---|---|---|
 | 2 × LOP-300-24 modules | {m(mod[0])} | {m(mod[1])} | {m(mod[2])} |
 | Carrier electronics (eFuses, FETs, filters, connectors, fuse, MOV) | {m(rest[0])} | {m(rest[1])} | {m(rest[2])} |
+| v2 monitoring + Ethernet/Modbus logic (isolated DC/DCs, isolators, ADCs, MCU, W5500, RJ45) | {m(net2[0])} | {m(net2[1])} | {m(net2[2])} |
 | Harness parts, standoffs, screws | {m(harness[0])} | {m(harness[1])} | {m(harness[2])} |
-| PCB 205 × 126 mm, 2 layers, 2 oz | {m(pcb[0])} | {m(pcb[1])} | {m(pcb[2])} |
+| PCB 205 × 180 mm, 2 layers, 2 oz | {m(pcb[0])} | {m(pcb[1])} | {m(pcb[2])} |
 | **BOM total** | **{m(tot[0])}** | **{m(tot[1])}** | **{m(tot[2])}** |
 | PCB assembly (E) | hand-built | {m(ASSY[1])} | {m(ASSY[2])} |
 | Harness crimping (E) | hand-built | {m(HARN[1])} | {m(HARN[2])} |
@@ -140,7 +180,8 @@ Component count (excluding harness, hardware and PCB): **{n_parts} placed parts,
 | LOP-300 (180 W convection) instead of LOP-200 (141.6 W) | about +$5–8 per module (E) | Thermal margin at 50 °C and 100 VAC; LOP-200 is the cost-down alternate if the installation is cooler (D-3) |
 | eFuse per channel instead of a fuse | about +$5 per channel incl. blocking FET (E) | Fast current limit at 6 A, OVP cut-off, thermal shutdown, auto-retry, reverse blocking; a fuse gives none of this and needs replacing |
 | 2 oz copper | about +20–30 % on the bare PCB (E) | Current handling and heat spreading for the eFuse with 2 layers only (no 4-layer board) |
-| Board size 205 × 126 mm | dominated by the two 101.6 × 50.8 mm modules | Isolation is never reduced to save area |
+| Board size 205 × 180 mm (v2) | dominated by the two 101.6 × 50.8 mm modules; v2 adds a 54 mm logic band | Isolation is never reduced to save area |
+| v2 network option | about {m(net2[1])} per board at 100 pcs (all E) plus about $6 extra assembly | Isolated Modbus TCP monitoring and remote OFF (D-22); a cost-down v2 build can leave the 3xx and 1xx/2xx parts unpopulated, the v1 function is unchanged |
 
 ## Lead time, single-source and availability risks
 

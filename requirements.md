@@ -36,9 +36,9 @@ and separates **engineering targets** from what the design can actually **guaran
 | M-5 | End-product safety standard | Carrier designed to IEC 62368-1 (same as modules); end product to be assessed (IEC 61010-2-201 / UL 61010-2-201 / UL 508A panel) | `safety/safety_review.md` |
 | M-6 | Maximum load capacitance | ≤ 3.5 mF charges within the 16.5 ms ramp; larger loads start in thermal regulation | protection |
 | M-7 | Hold-up time | Not required; module gives 16 ms at 180 W (more at 120 W) | — |
-| M-8 | Remote sense, status outputs, enable inputs | Not required; LEDs only. eFuse PGOOD/IMON/SHDN left unused (decision D-20) | schematic |
+| M-8 | Remote sense, status outputs, enable inputs | v1: not required, LEDs only (D-20). **v2**: per-channel voltage/current/temperature/fault monitoring and remote OFF over Modbus TCP on an isolated Ethernet port (D-22 – D-24); firmware plan `firmware/firmware_plan.html` | schematic, firmware |
 | M-9 | Parallel / redundant operation | Not required; reverse-current blocking included so DC-UPS or paralleled sources cannot back-feed | D-8 |
-| M-10 | Board size limit | None given; minimised subject to isolation | 205 × 126 mm |
+| M-10 | Board size limit | None given; minimised subject to isolation | v1 205 × 126 mm; v2 205 × 180 mm (D-25) |
 | M-11 | Output connector type | Screw terminals 5.08 mm (field wiring up to the terminal's rating) | BOM |
 | M-12 | Production volume | Cost at 1, 100, 1000 pcs | `bom/cost_analysis.md` |
 | M-13 | Lifetime target | Not given; electrolytic life estimated | `thermal_analysis.md` |

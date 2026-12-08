@@ -1,4 +1,4 @@
-# Fabrication and assembly notes – EPS-24DC carrier rev 0.1 (engineering prototype)
+# Fabrication and assembly notes – EPS-24DC carrier rev 0.2 / v2 (engineering prototype)
 
 > Prototype build only. Do not build for sale or field use before the gates in `safety/safety_review.md` are passed.
 
@@ -6,14 +6,14 @@
 
 | Item | Requirement |
 |---|---|
-| Size | 205.0 × 126.0 mm, outline in `Edge_Cuts` |
+| Size | 205.0 × 180.0 mm, outline in `Edge_Cuts` |
 | Layers | 2 |
 | Material | FR-4, Tg ≥ 150 °C, 1.6 mm. Insulation analysis assumes material group IIIb (CTI ≥ 100); a better CTI is welcome but is not relied on |
 | Copper | **2 oz (70 µm) finished, both layers** |
 | Minimum track / gap | 0.25 mm / 0.20 mm (fine-pitch pads 0.65 mm pitch: 0.20 mm gaps) – confirm with fab for 2 oz |
 | Minimum drill | 0.3 mm (thermal and stitching vias) |
 | Thermal vias | 15 vias under each eFuse exposed pad (via-in-pad, **not** filled). Tented on B.Cu is acceptable; solder wicking is limited by the via size. If the fab offers it, plugged-and-capped vias are preferred |
-| Routed slot | 2.0 mm wide, y = 63 mm, x = 150–201 mm (between channel 1 and channel 2). It is in `Edge_Cuts`: route it, do not drill it |
+| Routed slots | Two, 2.0 mm wide, x = 150–201 mm, at y = 67 mm (channel 1 / network logic) and y = 117 mm (network logic / channel 2). They are in `Edge_Cuts`: route them, do not drill them |
 | NPTH | carrier mounting holes H2–H4 and one hole per module (nylon standoff): see `drill/eps24dc-NPTH.drl` |
 | Solder mask | both sides, any colour; mask on the mains strip must be intact (no openings except pads) |
 | Silkscreen | top; warning text near the mains strip must be legible |
@@ -26,7 +26,8 @@ Files: `gerbers/` (RS-274X with job file), `drill/` (Excellon, PTH and NPTH sepa
 
 ## Assembly
 
-1. **SMT, top side only.** Stencil 0.12 mm. Exposed pads of U1/U2 (HTSSOP-20) and Q1/Q3 (VSON-8) need paste;
+1. **SMT, top side only.** v2 adds two LQFP-48 (0.5 mm pitch) and a TSSOP-10 (0.5 mm): use the same stencil, check for bridges.
+    Stencil 0.12 mm. Exposed pads of U1/U2 (HTSSOP-20) and Q1/Q3 (VSON-8) need paste;
    use windowed paste (≈ 60 % coverage) on the eFuse pad because of the open vias.
 2. Reflow lead-free profile per the most sensitive part (XAL1010 and the electrolytics are THT/large; the electrolytic
    capacitors C4/C9 are THT and are hand- or wave-soldered after reflow).
@@ -52,6 +53,6 @@ Files: `gerbers/` (RS-274X with job file), `drill/` (Excellon, PTH and NPTH sepa
 
 ## Inspection
 
-* Visual: no solder bridges on U1/U2/Q1/Q3, no flux or solder balls on the mains strip, slot clean.
+* Visual: no solder bridges on U1/U2/Q1/Q3 and the 0.5 mm-pitch U302/U304 (LQFP-48), no flux or solder balls on the mains strip, slot clean.
 * Before first mains power: insulation resistance check (test S-1 in `testing/validation_plan.md`) and continuity
   of PE to every FG standoff (≤ 0.1 Ω, test S-3).

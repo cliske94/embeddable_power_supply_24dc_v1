@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-04",
+ "generated": "2026-12-08",
  "conditions": {
   "mains_nominal_max": 240,
   "working_voltage": 250,
@@ -24,6 +24,7 @@
   "MAINS_SELV": 8.0,
   "SELV_PE": 3.0,
   "S1_S2": 6.0,
+  "S_LOG": 6.0,
   "MAINS_EDGE": 4.0,
   "MAINS_HOLE": 7.0,
   "SELV_HOLE": 6.0

@@ -24,6 +24,17 @@ the design review; the ratings marked "verify" in `bom/bom.csv` depend on them.
 | Phoenix Contact 1715721 | J5, J7 | **not in folder** | https://www.phoenixcontact.com (MKDS 1,5/ 2-5,08) |
 | JST VH (B2P3-VH, B6P-VH, VHR, SVH-21T) | J2–J4, J6, harnesses | **not in folder** | https://www.jst-mfg.com (VH connector) |
 | Murata GRM, YAGEO RC, Lite-On LTST | passives, LEDs | **not in folder** | manufacturer websites |
+| **v2 additions (downloaded 2026-12-07)** | | | |
+| WIZnet W5500 | U304 Ethernet controller | `WIZnet_W5500.pdf` | https://docs.wiznet.io/Product/iEthernet/W5500 |
+| WIZnet W5500 RJ45-with-magnetics reference schematic | MDI termination, J303 | `WIZnet_W5500_RJ45_reference.pdf` | https://docs.wiznet.io |
+| ST STM32G0B1xB/xC/xE | U302 MCU | `ST_STM32G0B1.pdf` | https://www.st.com/en/microcontrollers-microprocessors/stm32g0b1cb.html |
+| TI ISO1644 | U103, U203 I2C/GPIO isolators | `TI_ISO1644.pdf` | https://www.ti.com/product/ISO1644 |
+| TI ADS1115 | U102, U202 ADC | `TI_ADS1115.pdf` | https://www.ti.com/product/ADS1115 |
+| TI LM2936 | U101, U201 channel-side LDO | `TI_LM2936.pdf` | https://www.ti.com/product/LM2936 |
+| Diodes AP7361C | U301 logic LDO | `Diodes_AP7361C.pdf` | https://www.diodes.com |
+| XP Power ITQ series | PS101, PS201 isolated DC/DC | `XP_ITQ_series.pdf` | https://www.xppower.com (ITQ series) |
+| HanRun HR911105A | J303 RJ45 with magnetics | **not in folder** (download failed); pinout from the KiCad footprint and the WIZnet reference | https://www.hanrun.com |
+| Microchip 24AA02E48, Abracon ABLS, Samtec FTSH, E-Switch TL3342, KEMET C1808 2 kV, Murata BLM18 | U303, Y301, J301, SW301, C326, L301 | **not in folder** | manufacturer websites |
 
 Values taken from datasheets not in this folder (for example the SMCJ30A clamp voltages and the XAL1010 DCR and
 saturation current) came from the manufacturers' published tables as seen in search results. They are marked in

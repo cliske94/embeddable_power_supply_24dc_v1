@@ -95,6 +95,19 @@ serial numbers, calibration dates, ambient temperature and the UUT serial number
 | P-8 | Dielectric withstand – **type test only** | see §7 | no breakdown |
 | P-9 | Touch current | IEC 62368-1 / IEC 60990 network, at 264 VAC, PE open | ≤ 3.5 mA (module earth leakage < 500 µA each at 264 VAC, so ≈ 1 mA expected); record |
 
+## 6a. v2 network / Modbus functional tests
+
+The firmware test cases FW-1 … FW-11 and the bring-up sequence are in `firmware/firmware_plan.html`. The hardware-level checks are:
+
+| ID | Test | Method | Pass |
+|---|---|---|---|
+| N-1 | Logic supply from either channel | Power CH1 only, CH2 only, both; measure LG_5V, LG_3V3, LG_3V3A | 3.3 V ± 3 % in all three cases; logic keeps running when one module is switched off |
+| N-2 | Fail-safe output state | Output loaded; hold MCU in reset; remove F101/F201 (logic unpowered) | Both outputs stay ON in every case |
+| N-3 | Remote OFF | Modbus coil write per channel, scope on the output | Output off within 50 ms; other channel unaffected |
+| N-4 | Monitoring accuracy | DMM / shunt reference at 0, 2.5, 5 A and 24 V; NTC against a thermocouple | Within the firmware-plan limits after calibration |
+| N-5 | Ethernet link | 10/100 Mbit/s auto-negotiation with 2 switch brands, 100 m cable, 24 h ping + Modbus polling | No link drops |
+| N-6 | Short circuit with monitoring | Repeat F-1/F-2 while polling | FAULT reported, counter increments, Modbus keeps answering |
+
 ## 7. Dielectric withstand (hipot)
 
 * Remove (or note) the module Y capacitors' effect: AC hipot will show capacitive current. Use DC hipot where allowed.
@@ -107,6 +120,8 @@ serial numbers, calibration dates, ambient temperature and the UUT serial number
 | (L+N) → (COM1+COM2+outputs), PE floating | 3.0 kVac (4.2 kVdc) | reinforced insulation; module I/P-O/P rated 4 kVac | no breakdown |
 | COM1 → COM2 | 500 Vac or 707 Vdc | functional insulation between SELV circuits (not a standard requirement; checks the carrier spacing and the modules' O/P–FG Y-capacitor path) | no breakdown |
 | (COM1+COM2) → PE | 500 Vac | functional / SELV–PE; ≤ module 1.5 kVac rating | no breakdown |
+| v2: COM1 → logic (LG_GND), COM2 → logic | 500 Vac or 707 Vdc | functional insulation between SELV circuits through PS101/PS201 (3 kVDC) and U103/U203 (5 kVrms) | no breakdown |
+| v2: Ethernet cable (all 8 RJ45 pins shorted) → logic + COM1 + COM2 | 1500 Vrms, 60 s | IEEE 802.3 MDI isolation through the J303 magnetics | no breakdown |
 
 The final test voltages must be set by the safety reviewer according to the end-product standard. Production units
 receive a routine test (normally a shorter test of the reinforced barrier) defined by that standard.

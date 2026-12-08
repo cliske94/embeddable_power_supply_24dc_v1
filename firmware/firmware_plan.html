@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EPS-24DC v2 — firmware implementation plan</title>
+<style>
+:root{--ink:#1d232b;--mute:#5d6976;--line:#d5dce3;--head:#eef2f6;--accent:#2b5d8a;--warn:#d9822b}
+body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+main{max-width:1060px;margin:0 auto;padding:28px 28px 80px}
+header{border-bottom:3px solid var(--line);margin-bottom:18px;padding-bottom:10px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:34px 0 8px;padding-top:6px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:20px 0 6px}
+.meta{color:var(--mute);font-size:13px}
+nav.toc{columns:2;font-size:14px;background:#f6f8fa;border:1px solid var(--line);padding:10px 18px;border-radius:6px}
+nav.toc a{color:var(--accent);text-decoration:none;display:block}
+table{border-collapse:collapse;margin:10px 0 14px;font-size:13.5px;width:100%}
+th,td{border:1px solid var(--line);padding:5px 8px;vertical-align:top;text-align:left}
+th{background:var(--head)}tr:nth-child(even) td{background:#fafbfc}
+code{background:#eef1f4;padding:0 4px;border-radius:3px;font-size:12.5px}
+pre{background:#f3f5f7;border:1px solid var(--line);padding:10px 12px;overflow:auto;font-size:12.5px;line-height:1.4}
+.note{margin:12px 0;padding:9px 14px;border-left:4px solid var(--warn);background:#fdf5ec}
+.info{margin:12px 0;padding:9px 14px;border-left:4px solid var(--accent);background:#eef4fa}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11.5px;padding:0 6px;border-radius:9px;background:#e3ebf3;color:#244a6d}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>EPS-24DC v2: firmware implementation plan</h1>
+<div class="meta">Board: EPS-24DC rev 0.2 (v2 prototype, branch <code>development</code>), 2026-12-07 &middot; Status: plan for review. No firmware exists yet.
+Hardware references are to <code>hardware/eps24dc.kicad_sch</code> and <code>scripts/gen_schematic.py</code>.</div>
+</header>
+
+<nav class="toc">
+<a href="#s1">1. Scope and goals</a><a href="#s2">2. What the hardware gives the firmware</a><a href="#s3">3. MCU pin map</a>
+<a href="#s4">4. Architecture</a><a href="#s5">5. Drivers</a><a href="#s6">6. Measurements and scaling</a>
+<a href="#s7">7. Modbus TCP server and register map</a><a href="#s8">8. Network configuration</a>
+<a href="#s9">9. Fail-safe behaviour</a><a href="#s10">10. Bring-up sequence</a><a href="#s11">11. Test plan</a>
+<a href="#s12">12. Milestones</a><a href="#s13">13. Risks and open questions</a>
+</nav>
+
+<h2 id="s1">1. Scope and goals</h2>
+<p>v2 adds an isolated network/logic domain to the dual 24 V / 5 A carrier. An STM32G0B1 MCU and a WIZnet W5500 Ethernet controller
+publish per-channel measurements over <b>Modbus TCP</b> (port 502). They also accept a remote OFF command for each channel.
+This plan covers the firmware for that domain: architecture, drivers, register map, network setup, fail-safe rules, board bring-up,
+tests and milestones.</p>
+<table>
+<tr><th>Goal</th><th>Acceptance</th></tr>
+<tr><td>Monitor each channel: terminal voltage, module voltage, output current, eFuse temperature, fault and "monitor alive" status</td><td>All values readable over Modbus TCP, refreshed at least every 100 ms, accurate after calibration (§6)</td></tr>
+<tr><td>Remote OFF per channel</td><td>A coil write turns the channel output off within 50 ms. The off state is released only by a command or by the configured comm-loss action.</td></tr>
+<tr><td>Interoperable Modbus TCP server</td><td>Works with a PLC Modbus client and <code>mbpoll</code>/<code>pymodbus</code>; 4 simultaneous clients</td></tr>
+<tr><td>Field-configurable network</td><td>DHCP by default, static IP via Modbus; factory reset via the button</td></tr>
+<tr><td>Never reduce supply availability</td><td>No firmware state, crash or power loss of the logic domain can switch an output off by itself (§9)</td></tr>
+</table>
+<div class="note"><b>Not a safety function.</b> Remote OFF goes through the eFuse SHDN pin. It is functional switching, not a
+safety-rated disconnect (no SIL/PL claim). Document this in the product manual.</div>
+
+<h2 id="s2">2. What the hardware gives the firmware</h2>
+<table>
+<tr><th>Block</th><th>Part</th><th>Firmware-relevant facts</th></tr>
+<tr><td>MCU</td><td>STM32G0B1CBT6 (U302), LQFP-48, 128 KB flash, 144 KB RAM</td><td>No external MCU crystal: HSI16 + PLL to 64 MHz. NRST on pin 10 (PF2) is driven by SWD and SW-reset. Supply LG_3V3 from AP7361C (U301).</td></tr>
+<tr><td>Ethernet</td><td>W5500 (U304) + HR911105A jack with magnetics (J303)</td><td>Hardwired TCP/IP, 8 sockets, 32 KB buffer. SPI mode 0/3, up to 80 MHz (the MCU's SPI1 max is 32 MHz). Its own 25 MHz crystal (Y301). INTn and RSTn are wired to the MCU. Link/activity LEDs are driven by the W5500 itself.</td></tr>
+<tr><td>MAC address</td><td>24AA02E48 (U303) on I2C1</td><td>Factory-programmed EUI-48 at 0xFA–0xFF, address 0x50, on the CH1 bus (MCU I2C2). Write-protected upper half. The firmware never invents a MAC.</td></tr>
+<tr><td>Channel monitors (×2)</td><td>ADS1115 (U102/U202) behind ISO1644 (U103/U203)</td><td>One isolated I2C bus per channel (CH1 on the MCU's I2C2, CH2 on I2C1; see §3). ADC at 0x48 on each bus. AIN0 = IMON (filtered), AIN1 = terminal voltage ÷11, AIN2 = module voltage ÷11, AIN3 = NTC divider. The ADC is powered from the channel side, so it disappears when that channel's module is off.</td></tr>
+<tr><td>Status/command GPIO (×2)</td><td>ISO1644 GPIO channels</td><td><code>FLTn</code> (in): eFuse FLT, low = fault. <code>OKn</code> (in): high = channel-side 3.3 V present (monitor alive). <code>OFFn</code> (out): high = request output OFF (BSS138 pulls SHDN low).</td></tr>
+<tr><td>Power</td><td>Isolated 5 V from each channel (ITQ2405SA-H, diode-ORed)</td><td>The logic runs if either module is up. Channel side of each monitor is taken before the eFuse, so monitoring and comms survive an eFuse trip.</td></tr>
+<tr><td>User I/O</td><td>D301 RUN, D302 NET, SW301 button</td><td>LEDs active high through 1 k (R301/R302). Button to GND, use internal pull-up.</td></tr>
+<tr><td>Debug</td><td>J301 10-pin Cortex SWD, J302 3-pin UART (3.3 V)</td><td>USART2 console at 115200 8N1</td></tr>
+</table>
+
+<h2 id="s3">3. MCU pin map</h2>
+<p>Pins were chosen by package side: the MCU sits between the two isolators with the W5500 to its right. Each signal leaves on the side
+facing its destination, which keeps the 2-layer routing short and leaves the SPI lines a clear path.</p>
+<table>
+<tr><th>Pin</th><th>Port</th><th>Net</th><th>Function / config</th></tr>
+<tr><td class="num">1</td><td>PC13</td><td>LG_BTN</td><td>Factory reset button to GND, input with pull-up</td></tr>
+<tr><td class="num">2 / 3</td><td>PC14 / PC15</td><td>LG_LEDRUN / LG_LEDNET</td><td>Push-pull outputs, low speed. These backup-domain pins source 3 mA max; the LEDs draw about 1.3 mA.</td></tr>
+<tr><td class="num">8</td><td>PF0</td><td>LG_FLT2</td><td>CH2 eFuse fault, input (isolator output), EXTI0 both edges</td></tr>
+<tr><td class="num">9</td><td>PF1</td><td>LG_OK2</td><td>CH2 monitor alive, input with pull-down</td></tr>
+<tr><td class="num">10</td><td>PF2</td><td>LG_NRST</td><td>Reset (pin configured as NRST in option bytes, the default)</td></tr>
+<tr><td class="num">11</td><td>PA0</td><td>LG_OFF2</td><td>CH2 OFF request, push-pull output, <b>driven low first thing in <code>main()</code></b></td></tr>
+<tr><td class="num">12</td><td>PA1</td><td>LG_ETHRST</td><td>W5500 RSTn, push-pull; hold low at least 500 µs at start</td></tr>
+<tr><td class="num">13 / 14</td><td>PA2 / PA3</td><td>LG_TXD / LG_RXD</td><td>USART2 AF1, debug console</td></tr>
+<tr><td class="num">15</td><td>PA4</td><td>LG_INT</td><td>W5500 INTn, input with pull-up, EXTI4 falling</td></tr>
+<tr><td class="num">16 / 17 / 18</td><td>PA5 / PA6 / PA7</td><td>LG_SCK / LG_MISO / LG_MOSI</td><td>SPI1 AF0, master, mode 0, 32 MHz, DMA</td></tr>
+<tr><td class="num">19</td><td>PB0</td><td>LG_CS</td><td>W5500 SCSn, GPIO push-pull, idle high (software NSS)</td></tr>
+<tr><td class="num">25 / 26</td><td>PB13 / PB14</td><td>LG_SCL1 / LG_SDA1</td><td>I2C2 AF6, 100 kHz: CH1 monitor (ADS1115 0x48) and MAC EEPROM (0x50)</td></tr>
+<tr><td class="num">27</td><td>PB15</td><td>LG_FLT1</td><td>CH1 eFuse fault, input, EXTI15 both edges</td></tr>
+<tr><td class="num">28</td><td>PA8</td><td>LG_OK1</td><td>CH1 monitor alive, input with pull-down</td></tr>
+<tr><td class="num">30</td><td>PC6</td><td>LG_OFF1</td><td>CH1 OFF request, push-pull output, driven low first</td></tr>
+<tr><td class="num">35 / 36</td><td>PA13 / PA14</td><td>LG_SWDIO / LG_SWCLK</td><td>SWD (keep enabled)</td></tr>
+<tr><td class="num">47 / 48</td><td>PB8 / PB9</td><td>LG_SCL2 / LG_SDA2</td><td>I2C1 AF6, 100 kHz: CH2 monitor (ADS1115 0x48)</td></tr>
+</table>
+<div class="info">Net names follow the channel (…1 = CH1, …2 = CH2). The MCU peripheral numbers are swapped: <b>CH1 uses I2C2 and CH2 uses I2C1</b>.
+Keep the mapping in one board header (<code>bsp/board.h</code>) so the application code refers only to channel 1 and 2.
+I2C runs at 100 kHz because the ISO1644 adds propagation delay and the 2.2 k / 4.7 k pull-ups are sized for standard mode. Try 400 kHz at bring-up.</div>
+
+<h2 id="s4">4. Architecture</h2>
+<h3>4.1 Toolchain and base</h3>
+<ul>
+<li>STM32CubeG0 (HAL for init, LL for SPI/GPIO hot paths), GCC <code>arm-none-eabi</code>, CMake. Repository folder <code>firmware/</code>, CI build on every push.</li>
+<li>W5500: WIZnet <code>ioLibrary_Driver</code> (MIT). Use its <code>wizchip_conf</code> SPI callbacks, the socket API and the DHCP client.</li>
+<li>Modbus TCP: a small in-house server (MBAP parsing plus FC 1/2/3/4/5/6/15/16/43-14, about 600 lines) or <code>nanoMODBUS</code> (MIT).
+In-house is recommended: the function set is small and the code is easier to audit.</li>
+<li>No RTOS. A cooperative super-loop with a 1 ms SysTick scheduler is enough for this I/O load and keeps worst-case timing obvious.
+Revisit if TLS or a web UI is ever added.</li>
+</ul>
+<h3>4.2 Module structure</h3>
+<pre>firmware/
+  CMakeLists.txt
+  Core/            Cube-generated init (clock, GPIO, SPI1+DMA, I2C1/2, USART2, IWDG)
+  bsp/             board.h (pin names from §3), leds.c, button.c, outputs.c (OFFn, FLTn, OKn)
+  drivers/         w5500_port.c (SPI/CS/reset glue for ioLibrary), ads1115.c, eeprom_24aa02e48.c, i2c_recover.c
+  app/
+    scheduler.c    1 ms tick, task table
+    monitor.c      per-channel ADC sequencing, scaling, filtering, status bits
+    control.c      remote OFF state machine, comm-loss watchdog
+    modbus_tcp.c   socket handling (4 server sockets), MBAP framing
+    modbus_map.c   register map (§7), range checks
+    netcfg.c       DHCP / static, link handling, factory reset
+    config.c       settings in flash (two-page A/B, CRC-32, version)
+    console.c      UART command line (status, ip, cal, reboot)
+  tests/           host unit tests (scaling, Modbus PDU parsing, config CRC) run in CI
+  tools/           mb_smoke.py (pymodbus end-to-end test), cal.py (calibration helper)</pre>
+<h3>4.3 Task table</h3>
+<table>
+<tr><th>Task</th><th>Period</th><th>Work</th></tr>
+<tr><td>control</td><td class="num">1 ms</td><td>Read FLTn/OKn, apply OFFn, comm-loss timer, kick IWDG (only if every other task reported in)</td></tr>
+<tr><td>monitor_ch1 / monitor_ch2</td><td class="num">2 ms</td><td>Non-blocking ADS1115 state machine: start single-shot, poll OS bit, read, next input (4 inputs per cycle)</td></tr>
+<tr><td>net</td><td class="num">event + 5 ms</td><td>W5500 interrupt / socket status, DHCP state machine, link check (PHYCFGR) every 500 ms</td></tr>
+<tr><td>modbus</td><td class="num">event</td><td>Receive, parse, answer one request per socket per pass</td></tr>
+<tr><td>ui</td><td class="num">10 ms</td><td>LEDs, button debounce and long-press, console</td></tr>
+<tr><td>config</td><td class="num">on request</td><td>Flash write deferred to the idle loop. Outputs and Modbus keep running (G0B1 dual-bank: write the bank that is not executing)</td></tr>
+</table>
+
+<h2 id="s5">5. Drivers</h2>
+<h3>5.1 W5500</h3>
+<ul>
+<li>Reset: RSTn low 1 ms, high, wait 50 ms for the PLL. Verify <code>VERSIONR</code> (0x0039) = 0x04, else report a hardware fault (LED pattern, console, Modbus status bit).</li>
+<li>SPI in variable-length data mode (SCSn framed), DMA for bursts over 16 bytes. Socket buffers: 2 KB TX/RX ×8 (default).</li>
+<li>Socket use: 0 = DHCP (UDP 68), 1–4 = Modbus TCP listen on 502, 5 = reserved (future discovery/SNTP), 6–7 spare.</li>
+<li>Interrupt-driven receive (SIMR/Sn_IMR), with a 5 ms poll as backup in case an edge is missed.</li>
+<li>Keep-alive: set <code>Sn_KPALVTR</code> = 2 (10 s) so half-open connections from a rebooted PLC are dropped.</li>
+<li>Link loss: PHY link down (PHYCFGR.LNK = 0) → NET LED off, sockets closed, DHCP restarted on link up.</li>
+</ul>
+<h3>5.2 ADS1115 (×2, isolated)</h3>
+<ul>
+<li>Single-shot, FSR ±4.096 V, 250 SPS (4 ms per conversion) → each input sampled every ~17 ms, ~60 Hz per channel.</li>
+<li>Reading the I2C address 0x48 detects whether the channel side is powered. It is absent when the module is off; this is normal, not an error. Use <code>OKn</code> first and do not count NACKs as faults while <code>OKn</code> is low.</li>
+<li>Bus recovery (<code>i2c_recover.c</code>): if SDA is held low, 9 SCL clocks + STOP as GPIO, then re-init the peripheral. Needed because a channel can lose power mid-transfer.</li>
+</ul>
+<h3>5.3 24AA02E48</h3>
+<p>Read 6 bytes from 0xFA at start. Check the OUI is not all-zero or all-ones; on failure use no MAC and keep the network down,
+with the error visible on the console and the NET LED. Nothing in the lower 128 bytes is used (settings live in MCU flash).</p>
+
+<h2 id="s6">6. Measurements and scaling</h2>
+<table>
+<tr><th>Input</th><th>Circuit</th><th>Conversion</th><th>Range</th><th>Expected accuracy</th></tr>
+<tr><td>AIN1 terminal voltage</td><td>100 k / 10 k (R108/R109) from VCCn</td><td>V = code × 4.096 / 32768 × 11</td><td>0–45 V</td><td>±1 % uncal. (two 1 % resistors), ±0.2 % after 1-point cal</td></tr>
+<tr><td>AIN2 module voltage</td><td>100 k / 10 k (R110/R111) from V_AUX</td><td>same</td><td>0–45 V</td><td>as above; reads ≤ 20 mV below the module output (F101 drop)</td></tr>
+<tr><td>AIN0 output current</td><td>IMON 27.9 µA/A × 10 k (R106) + 1 k/10 nF filter</td><td>I = V / 0.279 V/A</td><td>0–12.8 A (2× pulse)</td><td>±6 % uncal. (eFuse IMON gain). Gain + offset cal at 0 and 5 A gives about ±1 %.</td></tr>
+<tr><td>AIN3 temperature</td><td>10 k pull-up to channel 3.3 V, 10 k NTC B3380 (TH101)</td><td>R = 10 k × V / (3.3 − V); Beta equation</td><td>−20…125 °C</td><td>±2 °C (3.3 V LDO tolerance dominates near 25 °C)</td></tr>
+</table>
+<ul>
+<li>Filtering: 8-sample moving average for the Modbus values; the raw last sample is kept for the min/max registers.</li>
+<li>Derived: output power = V × I; carrier drop = module V − terminal V (high values point to a reverse-blocking FET or connector problem).</li>
+<li>Calibration constants (gain, offset per input per channel) stored in flash, set by <code>tools/cal.py</code> over Modbus (holding registers 300+, write-protected by a key register).</li>
+<li>Status thresholds (configurable): under-voltage &lt; 22.8 V, over-temperature warning &gt; 95 °C at the eFuse NTC.</li>
+</ul>
+
+<h2 id="s7">7. Modbus TCP server and register map</h2>
+<p>Unit identifier: the server answers to unit 1 and unit 255 (as gateways expect). Byte order: big-endian registers; 32-bit values are
+two registers, high word first. Addresses below are 0-based protocol addresses (the PLC "4xxxx/3xxxx" number is address + 1 in that table).
+Supported functions: 01, 02, 03, 04, 05, 06, 15, 16, and 43/14 (device identification). Exceptions 01/02/03/04 per the specification.</p>
+<h3>7.1 Coils (FC 01/05/15)</h3>
+<table>
+<tr><th>Addr</th><th>Name</th><th>Meaning</th></tr>
+<tr><td class="num">0</td><td>CH1_OFF</td><td>1 = request output 1 OFF (drives LG_OFF1 high). Reads back the commanded state.</td></tr>
+<tr><td class="num">1</td><td>CH2_OFF</td><td>1 = request output 2 OFF</td></tr>
+<tr><td class="num">8</td><td>CLEAR_COUNTERS</td><td>Write 1 to clear fault counters and min/max values (self-clearing)</td></tr>
+</table>
+<h3>7.2 Discrete inputs (FC 02)</h3>
+<table>
+<tr><th>Addr</th><th>Name</th><th>Source</th></tr>
+<tr><td class="num">0 / 8</td><td>CHn_ALIVE</td><td>OKn high: channel-side monitor powered (module output present)</td></tr>
+<tr><td class="num">1 / 9</td><td>CHn_FAULT</td><td>FLTn low: eFuse fault (overcurrent, short, OV, thermal)</td></tr>
+<tr><td class="num">2 / 10</td><td>CHn_OUTPUT_ON</td><td>Derived: alive, not faulted, not commanded off, terminal voltage &gt; 20 V</td></tr>
+<tr><td class="num">3 / 11</td><td>CHn_UNDERVOLT</td><td>Terminal voltage below threshold while on</td></tr>
+<tr><td class="num">4 / 12</td><td>CHn_OVERTEMP</td><td>NTC above threshold</td></tr>
+<tr><td class="num">5 / 13</td><td>CHn_ADC_ERROR</td><td>ADC not answering while ALIVE</td></tr>
+<tr><td class="num">16</td><td>COMM_TIMEOUT_ACTIVE</td><td>The comm-loss action is currently applied</td></tr>
+</table>
+<h3>7.3 Input registers (FC 04)</h3>
+<table>
+<tr><th>Addr</th><th>Name</th><th>Unit</th><th>Notes</th></tr>
+<tr><td class="num">0</td><td>FW_VERSION</td><td>—</td><td>major × 256 + minor</td></tr>
+<tr><td class="num">1</td><td>HW_REVISION</td><td>—</td><td>0x0200</td></tr>
+<tr><td class="num">2–3</td><td>UPTIME</td><td>s</td><td>32-bit</td></tr>
+<tr><td class="num">4</td><td>BOARD_STATUS</td><td>bits</td><td>b0 W5500 ok, b1 link up, b2 DHCP lease, b3 MAC ok, b4 config CRC fallback used, b5 last reset by watchdog</td></tr>
+<tr><td class="num">5</td><td>RESET_CAUSE</td><td>—</td><td>RCC_CSR flags at boot</td></tr>
+<tr><td class="num">100 / 200</td><td>CHn_STATUS</td><td>bits</td><td>Same bits as discrete inputs 0–5 / 8–13</td></tr>
+<tr><td class="num">101 / 201</td><td>CHn_V_OUT</td><td>mV</td><td>terminal voltage</td></tr>
+<tr><td class="num">102 / 202</td><td>CHn_V_MODULE</td><td>mV</td><td>module (pre-eFuse) voltage</td></tr>
+<tr><td class="num">103 / 203</td><td>CHn_I_OUT</td><td>mA</td><td>eFuse IMON</td></tr>
+<tr><td class="num">104 / 204</td><td>CHn_TEMP</td><td>0.1 °C</td><td>signed, eFuse area NTC</td></tr>
+<tr><td class="num">105 / 205</td><td>CHn_POWER</td><td>0.1 W</td><td></td></tr>
+<tr><td class="num">106 / 206</td><td>CHn_FAULT_COUNT</td><td>—</td><td>FLT falling edges since clear</td></tr>
+<tr><td class="num">107 / 207</td><td>CHn_I_MAX</td><td>mA</td><td>since clear</td></tr>
+<tr><td class="num">108 / 208</td><td>CHn_V_MIN</td><td>mV</td><td>since clear, while on</td></tr>
+<tr><td class="num">109 / 209</td><td>CHn_TEMP_MAX</td><td>0.1 °C</td><td>since clear</td></tr>
+<tr><td class="num">110–111 / 210–211</td><td>CHn_ENERGY</td><td>Wh</td><td>32-bit, RAM only (resets on power loss)</td></tr>
+</table>
+<h3>7.4 Holding registers (FC 03/06/16)</h3>
+<table>
+<tr><th>Addr</th><th>Name</th><th>Default</th><th>Notes</th></tr>
+<tr><td class="num">0</td><td>COMM_TIMEOUT</td><td>0</td><td>s, 0 = disabled. Time without any valid Modbus request before the comm-loss action.</td></tr>
+<tr><td class="num">1</td><td>COMM_LOSS_ACTION</td><td>0</td><td>0 = keep state, 1 = release OFF (outputs on), 2 = force OFF (only with explicit user choice; see §9)</td></tr>
+<tr><td class="num">2</td><td>POWERUP_STATE</td><td>0</td><td>bit n: 1 = channel n starts OFF after the logic boots (default all ON)</td></tr>
+<tr><td class="num">10</td><td>UV_THRESHOLD</td><td>22800</td><td>mV</td></tr>
+<tr><td class="num">11</td><td>OT_THRESHOLD</td><td>950</td><td>0.1 °C</td></tr>
+<tr><td class="num">20</td><td>IP_MODE</td><td>0</td><td>0 = DHCP with static fallback, 1 = static</td></tr>
+<tr><td class="num">21–22</td><td>IP_ADDR</td><td>192.168.1.250</td><td>static / fallback address</td></tr>
+<tr><td class="num">23–24</td><td>NETMASK</td><td>255.255.255.0</td><td></td></tr>
+<tr><td class="num">25–26</td><td>GATEWAY</td><td>192.168.1.1</td><td></td></tr>
+<tr><td class="num">27</td><td>MODBUS_PORT</td><td>502</td><td></td></tr>
+<tr><td class="num">90</td><td>COMMAND</td><td>0</td><td>0xA5A5 = save settings, 0x5A5A = save + reboot, 0xDEAD = factory defaults. Network changes take effect after reboot.</td></tr>
+<tr><td class="num">300–315</td><td>CAL_*</td><td>gain 1.0 / offset 0</td><td>per channel and input (gain ×10000, offset in counts). Writable only after writing key 0xCA1B to register 299.</td></tr>
+</table>
+<h3>7.5 Device identification (FC 43/14)</h3>
+<p>VendorName "EPS", ProductCode "EPS-24DC", MajorMinorRevision firmware version, plus the MAC address as a string in object 0x80.</p>
+
+<h2 id="s8">8. Network configuration</h2>
+<ul>
+<li><b>Default</b>: DHCP. With no lease within 20 s, use the static/fallback address (192.168.1.250/24 from the factory) and keep retrying DHCP in the background.
+On a later lease the address changes; this is logged and shown in BOARD_STATUS.</li>
+<li><b>Static</b>: written via holding registers 20–27, then COMMAND = save + reboot.</li>
+<li><b>Factory reset</b>: hold SW301 for 5 s while running (RUN LED flashes fast, then both LEDs on) → defaults restored and reboot. Calibration constants are kept; they are erased only by a console command.</li>
+<li><b>Discovery</b> (optional, milestone M5): answer a broadcast UDP query on a fixed port with MAC/IP/firmware version, so a tool can find units on DHCP networks.</li>
+<li><b>Security</b>: Modbus TCP has no authentication. Document that the port belongs on a segmented control network. Add an optional IP allow-list (2 ranges) and a "read-only" holding register flag that blocks coil writes.</li>
+</ul>
+
+<h2 id="s9">9. Fail-safe behaviour</h2>
+<p>The hardware is designed so that the logic domain can only switch outputs <b>off on purpose</b>. The firmware must keep that property:</p>
+<table>
+<tr><th>Situation</th><th>Hardware result</th><th>Firmware rule</th></tr>
+<tr><td>Logic unpowered, MCU in reset, or OFFn pin floating</td><td>ISO1644 output defaults low → BSS138 off → eFuse ON</td><td>Drive OFFn low as the first instruction after clock init. Never configure OFFn as open-drain or input.</td></tr>
+<tr><td>MCU hang</td><td>IWDG (1 s) resets the MCU → OFFn released → ON</td><td>After a watchdog reset, apply POWERUP_STATE, not the previous OFF command. A commanded OFF does not survive a reset unless POWERUP_STATE says so.</td></tr>
+<tr><td>Network/PLC lost</td><td>—</td><td>COMM_LOSS_ACTION default 0 (keep). "Force OFF" needs the user to set it explicitly; the manual must explain the risk.</td></tr>
+<tr><td>Channel module off</td><td>Channel ADC and ISO1644 side 1 unpowered: OKn low, FLTn low</td><td>Report "not alive" instead of a fault, and do not count it as an eFuse fault.</td></tr>
+<tr><td>eFuse fault</td><td>eFuse auto-retries by itself</td><td>Count and report only. The firmware does not latch the output off after a fault (that would be a new protection behaviour needing review).</td></tr>
+<tr><td>Brown-out of the logic 3.3 V</td><td>BOR reset</td><td>BOR level 2 (≈ 2.5 V) in option bytes; check at production programming.</td></tr>
+</table>
+
+<h2 id="s10">10. Bring-up sequence</h2>
+<ol>
+<li><b>Power, no firmware.</b> Feed 24 V into one channel output path (module or bench supply on J_MOD). Check LG_5V (4.6–5.0 V after the SS14), LG_3V3, LG_3V3A, and the logic current (&lt; 60 mA blank).
+Repeat from the other channel, then both. Hipot is not part of this step; it is in the hardware validation plan.</li>
+<li><b>SWD.</b> Connect via J301, read the device ID (0x467), program option bytes (BOR, NRST mode), flash a blink of RUN/NET.</li>
+<li><b>Console.</b> USART2 115200 8N1 on J302: banner, reset cause, unique ID.</li>
+<li><b>Outputs fail-safe check.</b> With an output loaded, toggle OFFn from the console: output goes off/on. Hold the MCU in reset (SWD): output must stay ON. Remove logic power by pulling the ITQ modules' fuses (F101/F201): the outputs must stay ON.</li>
+<li><b>I2C.</b> Scan both buses: 0x48 on each, 0x50 on bus 1. Read the MAC. Power one channel down: its bus must recover without a reboot.</li>
+<li><b>ADC.</b> Read raw codes, compare against a DMM at 0 / 2.5 / 5 A and at the terminal; record the uncalibrated error.</li>
+<li><b>W5500.</b> VERSIONR = 0x04, PHY link with a switch (both LEDs), crystal check: measure the frequency at the XO pin with a 10× probe, or read W5500 link stability over 1 hour.</li>
+<li><b>IP.</b> Static IP, then <code>ping</code> (W5500 answers ICMP in hardware), then DHCP on a lab network.</li>
+<li><b>Modbus.</b> Run <code>mbpoll -m tcp -a 1 -r 101 -c 11 -t 3 &lt;ip&gt;</code> and the <code>tools/mb_smoke.py</code> suite.</li>
+<li><b>Calibrate</b> with <code>tools/cal.py</code> and repeat step 6 to confirm.</li>
+</ol>
+
+<h2 id="s11">11. Test plan</h2>
+<table>
+<tr><th>ID</th><th>Test</th><th>Pass criterion</th></tr>
+<tr><td>FW-1</td><td>Host unit tests (scaling, PDU parser with fuzzed frames, config CRC/AB-switch)</td><td>All pass in CI, parser never reads out of bounds (ASan)</td></tr>
+<tr><td>FW-2</td><td>Modbus conformance: every function code, illegal address/value, wrong length, unit id</td><td>Correct responses / exception codes</td></tr>
+<tr><td>FW-3</td><td>4 clients polling at 10 ms each for 24 h</td><td>No dropped connections, no watchdog resets, response p99 &lt; 10 ms</td></tr>
+<tr><td>FW-4</td><td>Remote OFF / ON on each channel, 10 000 cycles with load</td><td>Output follows within 50 ms; other channel unaffected</td></tr>
+<tr><td>FW-5</td><td>Fail-safe: MCU reset, watchdog reset (debug hook), logic power loss, cable pull, switch reboot</td><td>Outputs behave per §9 in every case</td></tr>
+<tr><td>FW-6</td><td>Channel power cycling during I2C traffic</td><td>ADC data resumes within 1 s; no bus lock-up</td></tr>
+<tr><td>FW-7</td><td>Measurement accuracy after calibration, 25 °C and 50 °C ambient</td><td>V ±0.5 %, I ±2 % of 5 A, T ±3 °C</td></tr>
+<tr><td>FW-8</td><td>Fault reporting: short each output (test F-1/F-2 of the validation plan)</td><td>FAULT bit and counter increment, other channel unchanged</td></tr>
+<tr><td>FW-9</td><td>Network robustness: broadcast storm (10 % line rate), port scan, malformed TCP</td><td>Outputs unaffected, Modbus recovers after the storm, no reset</td></tr>
+<tr><td>FW-10</td><td>EMC: run FW-3 traffic during the IEC 61000-4-2/-4/-5 tests on the Ethernet port and supply</td><td>Criterion B (self-recovering, no output change)</td></tr>
+<tr><td>FW-11</td><td>Settings: save, power loss during save, factory reset by button</td><td>Settings valid or previous copy used; never a bricked network config</td></tr>
+</table>
+
+<h2 id="s12">12. Milestones</h2>
+<table>
+<tr><th></th><th>Milestone</th><th>Content</th><th class="num">Estimate</th></tr>
+<tr><td>M0</td><td>Project skeleton</td><td>CMake, Cube init, CI build, blink, console, fail-safe OFFn init</td><td class="num">2 d</td></tr>
+<tr><td>M1</td><td>Board bring-up</td><td>Steps 1–7 of §10 on the first assembled boards; hardware issues fed back to rev 0.3</td><td class="num">3 d</td></tr>
+<tr><td>M2</td><td>Monitoring</td><td>ADS1115 driver, bus recovery, scaling, status bits, console view</td><td class="num">3 d</td></tr>
+<tr><td>M3</td><td>Network + Modbus</td><td>ioLibrary port, DHCP/static, Modbus server and full register map, FW-1/FW-2</td><td class="num">5 d</td></tr>
+<tr><td>M4</td><td>Control + settings</td><td>Remote OFF, comm-loss watchdog, flash settings, button, calibration tool</td><td class="num">3 d</td></tr>
+<tr><td>M5</td><td>Hardening</td><td>FW-3 … FW-11, discovery, allow-list, documentation (register map PDF for users)</td><td class="num">5 d</td></tr>
+<tr><td>M6</td><td>Release 1.0</td><td>Tagged build, production programming script (option bytes, firmware, serial number), test record template</td><td class="num">2 d</td></tr>
+</table>
+<p>Total about 23 engineering days, excluding EMC lab time. M0 and the host-side parts of M2–M4 can start before boards arrive.</p>
+
+<h2 id="s13">13. Risks and open questions</h2>
+<table>
+<tr><th>Item</th><th>Impact</th><th>Plan</th></tr>
+<tr><td>W5500 crystal load capacitors (18 pF) are not tuned to the chosen crystal</td><td>Frequency offset; link problems with some switches</td><td>Measure at bring-up, adjust C320/C321 in rev 0.3</td></tr>
+<tr><td>IMON gain tolerance ±6 %</td><td>Current reading error before calibration</td><td>Per-unit calibration (§6); store in flash</td></tr>
+<tr><td>Logic supply from the channel modules: the logic shuts down if both modules are off</td><td>No reporting while both are down (expected)</td><td>Document; a "last state" record is not needed for v2</td></tr>
+<tr><td>ISO1644 timing at 400 kHz</td><td>Possible I2C errors</td><td>Start at 100 kHz; measure</td></tr>
+<tr><td>Modbus has no authentication</td><td>Anyone on the network can switch an output off</td><td>Segmented network, optional allow-list and read-only mode (§8); consider Modbus/TCP Security (TLS) only with a larger MCU</td></tr>
+<tr><td>Firmware update path</td><td>SWD only in v2</td><td>Decide: add a UART/Ethernet bootloader (TFTP) in v2.1? The 128 KB flash fits an 16 KB bootloader + application.</td></tr>
+<tr><td>Hardware routing was done by a project script, not by hand</td><td>Signal-integrity review needed for the SPI and MDI traces</td><td>Hardware review before ordering (see the PCB notes in the README)</td></tr>
+</table>
+</main>
+</body>
+</html>

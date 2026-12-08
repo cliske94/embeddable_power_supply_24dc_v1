@@ -1,6 +1,7 @@
-# EPS-24DC v1 – compact dual-channel isolated 24 V DC power supply (carrier board)
+# EPS-24DC v2 – compact dual-channel isolated 24 V DC power supply with Modbus TCP (carrier board)
 
-> **Status: engineering prototype, rev 0.1 (2026-12-04). Not built, not tested, not certified, not production-ready.**
+> **Status: v2 engineering prototype, rev 0.2 (2026-12-07, branch `development`). Not built, not tested, not certified, not production-ready.**
+> v1 (rev 0.1) is on branch `main`; v2 keeps the whole v1 power path unchanged and adds an isolated Ethernet/Modbus TCP monitoring and remote-OFF domain.
 > Mains voltage is lethal; building and testing it is for qualified people only (`testing/validation_plan.md`).
 
 Two galvanically isolated **24 V / 5 A (120 W)** outputs, 240 W total, from **100–220 VAC** (rated marking
@@ -12,11 +13,24 @@ to PE, N or each other.
 ## How it works
 
 Two certified **Mean Well LOP-300-24** open-frame modules (one per channel) sit on standoffs on a 2-layer, 2 oz
-carrier board (205 × 126 mm). The carrier provides the AC input (L/N/PE terminal, T6.3 A fuse in a shock-safe holder,
+carrier board (v1: 205 × 126 mm; v2: 205 × 180 mm). The carrier provides the AC input (L/N/PE terminal, T6.3 A fuse in a shock-safe holder,
 thermally protected MOV, X2 capacitor), the PE bonding, and per channel: reverse-blocking MOSFET → **TI TPS26631
 eFuse** (6 A limit with 2× pulse, OVP cut-off 27.65 V, UVLO 19.2 V, thermal shutdown, auto-retry) → LC filter →
 30 V TVS → screw terminal, with "on" and "fault" LEDs. Why this architecture: `architecture.md` (two AC/DC modules
 cost about $85 against more than $475 for one AC/DC plus two 120 W isolated DC/DC bricks).
+
+## v2: isolated Ethernet / Modbus TCP
+
+A third isolated SELV domain (netclass `LOG`) sits in a 44 mm band between channel 1 and channel 2. The board grows from 205 × 126 to **205 × 180 mm**,
+and routed slots at y = 67 and 117 mm separate the band from each channel.
+
+* **Power**: an isolated 3 kVDC DC/DC (XP ITQ2405SA-H) per channel. Each one is fed from its module output before the eFuse, through a 0.5 A fuse, and the two are diode-ORed into a 5 V rail. The logic runs while either module is up, also after an eFuse trip.
+* **Per-channel monitor (channel side)**: LM2936 3.3 V LDO and an ADS1115 16-bit ADC. It measures eFuse IMON current, terminal voltage, module voltage and an NTC beside the eFuse. A TI ISO1644 (5 kVrms) carries the I²C bus plus three GPIOs: fault, monitor-alive, and OFF request. OFF drives the eFuse SHDN through a BSS138.
+  ISO1644 outputs default low, so **a dead or resetting logic domain leaves both outputs ON** (D-24).
+* **Logic**: STM32G0B1CBT6 + WIZnet W5500 (hardwired TCP/IP, 25 MHz crystal), HR911105A RJ45 with magnetics. The shield goes to logic ground through 1 nF 2 kV ∥ 1 MΩ, never to PE.
+  A 24AA02E48 holds the MAC address. SWD and a 3.3 V UART are on headers. There are RUN/MODBUS LEDs and a factory-reset button.
+* **Firmware**: not written yet. The implementation plan for review is **`firmware/firmware_plan.html`**. It covers architecture, drivers, the Modbus register map, network configuration, fail-safe rules, bring-up, tests and milestones.
+* **Routing**: the v2 traces were placed by `scripts/route_v2.py`, a grid A* router with negotiated congestion, run inside `scripts/build.sh`. The v1 copper is untouched. The result is DRC-clean but not hand-optimised; review it before ordering (`safety/design_risks.md` R-26).
 
 ## Key figures (calculated or simulated – not measured)
 
@@ -28,8 +42,8 @@ cost about $85 against more than $475 for one AC/DC plus two 120 W isolated DC/D
 | Regulation at terminal | guaranteed −3.9 / +2.0 % (≈ ±1 % with SVR trim); target ±2 % |
 | Ripple | simulated 4.5 mVp-p switching component; guaranteed ≤ 200 mVp-p (module); target ≤ 100 mVp-p |
 | Current limit | 6.0 A (5.58–6.42 A) per channel, auto-retry |
-| Isolation (carrier, DRC-verified as routed) | mains–SELV ≥ 119 mm, mains–PE ≥ 4.5 mm, SELV–PE ≥ 3.58 mm, CH1–CH2 ≥ 6.0 mm + 2 mm slot |
-| BOM cost (estimates, see note) | $145 (1 pc), $109 (100 pcs), $91 (1000 pcs) per board |
+| Isolation (carrier, DRC-verified as routed) | mains–SELV ≥ 119 mm, mains–PE ≥ 4.5 mm, SELV–PE ≥ 3.58 mm, CH1–CH2 ≥ 56 mm, CH1/CH2–network ≥ 6.0 mm + 2 mm slots |
+| BOM cost (estimates, see note) | v2: $216 (1 pc), $155 (100 pcs), $126 (1000 pcs) per board, of which the network option is $67 / $43 / $33 |
 | Verification | ERC 0 errors / 0 warnings; DRC 0 violations, 0 unconnected, schematic parity checked |
 
 ## Documents
@@ -38,7 +52,8 @@ cost about $85 against more than $475 for one AC/DC plus two 120 W isolated DC/D
 |---|---|
 | Requirements, missing specs, targets vs. guarantees | `requirements.md` |
 | Architecture comparison (A / B / C) | `architecture.md` |
-| Design decisions D-1 … D-21 | `design_decisions.md` |
+| Design decisions D-1 … D-28 (v2: D-22 … D-28) | `design_decisions.md` |
+| **v2 firmware implementation plan (for review)** | `firmware/firmware_plan.html` |
 | Power budget, conductor sizing | `calculations/power_budget.md` |
 | Thermal analysis (25 / 40 / 50 °C) | `calculations/thermal_analysis.md` |
 | Protection analysis | `calculations/protection_analysis.md` |
@@ -60,7 +75,7 @@ cost about $85 against more than $475 for one AC/DC plus two 120 W isolated DC/D
 Everything is generated from the scripts; edit a script, not the generated file.
 
 ```bash
-scripts/build.sh                      # calculations, cost, footprints, schematic, ERC, PCB, zone fill, DRC, isolation measurement
+scripts/build.sh                      # calculations, cost, footprints, schematic, ERC, PCB, v2 routing (~8-10 min), zone fill, DRC, isolation measurement
 python3 scripts/run_simulations.py    # ngspice simulations (KiCad's ngspice library)
 scripts/export.sh                     # Gerbers, drill, positions, PDFs, renders, BOM export, fab zip
 ```

@@ -23,6 +23,13 @@
 | R-19 | DRC minimum gaps of 0.20 mm on 2 oz copper on the fine-pitch footprints | Fab yield risk | Confirm the fab's 2 oz capability; 1 oz + wider pours is a fallback | before fab order |
 | R-20 | The output connector (Phoenix MKDS 1,5) rating for 5 A continuous at 60 °C is unverified | Terminal heating | Verify derating; MKDS 3 type as alternate | G1 |
 | R-21 | Altitude above 2000 m not covered | Clearances too small above 2000 m | Apply IEC 60664-1 altitude factor if required | — |
+| R-22 | v2: ITQ2405SA-H input range 9–36 V is fed from the module output (24 V, up to the eFuse OVP 28.8 V and module OVP 31.2 V). A module OVP event above 36 V is not expected but not excluded | Auxiliary DC/DC damage; logic loses one supply (the other channel keeps it up) | F101/F201 limit the fault to the auxiliary path; verify with a module OVP test (P-series) | bring-up |
+| R-23 | v2: W5500 crystal load capacitance (18 pF) and drive level not tuned to the chosen crystal | Frequency error, Ethernet link problems with some switches | Measure frequency at bring-up (firmware plan §10) and adjust C320/C321 | bring-up |
+| R-24 | v2: LM2936 dissipation at 31 V input (module OVP case) with ~10 mA load is small, but the tantalum output capacitor C104/C204 must keep ESR 0.3–8 Ω for stability | LDO oscillation → noisy ADC readings | Use the listed tantalum part; check with a scope at bring-up | bring-up |
+| R-25 | v2: HR911105A (clone jack) magnetics isolation 1500 Vrms is from the supplier listing; no datasheet in the folder | IEEE 802.3 isolation not demonstrated | Hipot MDI → logic at 1500 Vrms (validation plan §7); alternate Bel MagJack | G1 |
+| R-26 | v2: the v2 traces were routed by a project script (`scripts/route_v2.py`), not by a layout engineer; DRC-clean but not optimised (long detours, many vias, traffic on the bottom ground pour) | Signal integrity of SPI/MDI, ground-pour fragmentation under the logic, EMC | Layout review and manual clean-up of the MDI pairs (LG_RXP was rerouted on its own by the ground repair, so check the RX pair's length match and spacing) and SPI before ordering; EMC pre-scan E-2 with Ethernet traffic | before fab order |
+| R-27 | v2: remote OFF via Modbus has no authentication | Anyone on the control network can switch a channel off | Network segmentation, firmware allow-list / read-only mode (firmware plan §8); document in the manual | release |
+| R-28 | v2: logic domain isolation CH↔LOG relies on the ITQ (3 kVDC) and ISO1644 (5 kVrms) plus 6 mm board spacing; only functional insulation is claimed (all SELV) | — (SELV to SELV) | Hipot CH → LOG as functional test (validation plan §7) | G1 |
 
 ## Design limitations (by design, not defects)
 

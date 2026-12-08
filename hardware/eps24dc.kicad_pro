@@ -272,6 +272,24 @@
       },
       {
         "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "LOG",
+        "pcb_color": "rgba(230, 150, 20, 0.800)",
+        "priority": 4,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.25,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
         "clearance": 2.5,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
@@ -382,6 +400,14 @@
         "pattern": "unconnected-(U1-*"
       },
       {
+        "netclass": "S1",
+        "pattern": "unconnected-(U10*"
+      },
+      {
+        "netclass": "S1",
+        "pattern": "unconnected-(PS101-OnOff*"
+      },
+      {
         "netclass": "S2",
         "pattern": "/V2_*"
       },
@@ -396,6 +422,34 @@
       {
         "netclass": "S2",
         "pattern": "unconnected-(U2-*"
+      },
+      {
+        "netclass": "S2",
+        "pattern": "unconnected-(U20*"
+      },
+      {
+        "netclass": "S2",
+        "pattern": "unconnected-(PS201-OnOff*"
+      },
+      {
+        "netclass": "LOG",
+        "pattern": "/LG_*"
+      },
+      {
+        "netclass": "LOG",
+        "pattern": "unconnected-(U30*"
+      },
+      {
+        "netclass": "LOG",
+        "pattern": "unconnected-(J30*"
+      },
+      {
+        "netclass": "LOG",
+        "pattern": "unconnected-(PS101-NC*"
+      },
+      {
+        "netclass": "LOG",
+        "pattern": "unconnected-(PS201-NC*"
       }
     ]
   },
@@ -419,7 +473,7 @@
   },
   "sheets": [
     [
-      "be7b8ffa-8b99-4239-8ff8-c59d670d5fad",
+      "7a72091e-9aa3-4e0f-92c4-7df4059fd95c",
       "Root"
     ]
   ],

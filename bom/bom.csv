@@ -33,4 +33,36 @@ harness wire,3,18 AWG (m),any,UL 1015 18 AWG,Hook-up wire 600 V (mains harness) 
 standoffs metal,6,M3x10 hex,TBD,TBD,"M3 x 10 mm hex standoff, brass/steel, dia <= 6 mm (module FG bond)",-,-,-,-,-,-,0.3,0.15,0.08,E,designer estimate,-,Commodity (part number to be selected),-
 standoffs nylon,2,M3x10 nylon,TBD,TBD,"M3 x 10 mm nylon standoff (module bottom-left hole, insulated)",-,-,-,-,-,-,0.2,0.1,0.05,E,designer estimate,-,Commodity (part number to be selected),-
 screws/washers,16,M3 set,TBD,TBD,"M3 screws, serrated/star washers on FG and H1",-,-,-,-,-,-,0.05,0.03,0.02,E,designer estimate,-,Commodity,-
-PCB,1,EPS-24DC v1,fab TBD,-,"PCB 205 x 126 mm, 2 layers, 2 oz outer, FR-4 1.6 mm, HASL LF, 1 routed slot",-,-,-,-,-,-,15.0,6.5,3.8,E,designer estimate (proto price per board in a 5-pc order),-,Many fabs,-
+"PS101,PS201",2,ITQ2405SA-H,XP Power,ITQ2405SA-H,"Isolated DC/DC 6 W, 9-36 V in, 5 V 1.2 A out (logic supply)",SIP-7,36 V in,1.2 A,-,3000 VDC (-H),-40..+85 C,9.5,7.8,6.5,E,designer estimate,xppower.com ITQ,Single source (XP Power),Recom R05-type 3 kV SIP (new footprint)
+"U103,U203",2,ISO1644DWR,Texas Instruments,ISO1644DWR,"I2C isolator + 3 GPIO, 5 kVrms, default-low outputs",SOIC-16W,5.5 V,-,-,5000 Vrms reinforced,-40..+85 C,4.2,3.1,2.4,E,designer estimate,ti.com iso1644.pdf,Single source (TI),ADuM1250 + separate GPIO isolator (different footprint)
+"U102,U202",2,ADS1115IDGSR,Texas Instruments,ADS1115IDGSR,16-bit 4-ch I2C ADC,VSSOP-10,5.5 V,-,-,-,-40..+85 C,4.8,3.3,2.4,E,designer estimate,ti.com ads1115.pdf,Single source (TI); widely stocked,-
+"U101,U201",2,LM2936MP-3.3,Texas Instruments,LM2936MP-3.3/NOPB,LDO 40 V 50 mA 3.3 V (channel side),SOT-223,40 V,50 mA,-,-,-40..+85 C,1.3,0.85,0.6,E,designer estimate,ti.com lm2936.pdf,Single source (TI),-
+U301,1,AP7361C-33E,Diodes Inc.,AP7361C-33E-13,LDO 1 A 3.3 V (logic),SOT-223,6 V,1 A,-,-,-40..+85 C,0.5,0.3,0.2,E,designer estimate,diodes.com AP7361C,Multi-source class,-
+U302,1,STM32G0B1CBT6,STMicroelectronics,STM32G0B1CBT6,"MCU Cortex-M0+ 64 MHz, 128 KB flash",LQFP-48,3.6 V,-,-,-,-40..+85 C,3.6,2.6,1.9,E,designer estimate,st.com,Single source (ST),STM32G0B1CBT6N / G071CBT6 (less RAM)
+U304,1,W5500,WIZnet,W5500,Hardwired TCP/IP Ethernet controller with PHY,LQFP-48,3.6 V,-,-,-,-40..+85 C,3.9,3.0,2.4,E,designer estimate,wiznet.io W5500 datasheet,Single source (WIZnet),-
+U303,1,24AA02E48,Microchip,24AA02E48T-I/OT,I2C EEPROM with factory EUI-48 MAC,SOT-23-5,5.5 V,-,-,-,-40..+85 C,0.4,0.3,0.25,E,designer estimate,microchip.com 24AA02E48,Single source (Microchip),-
+J303,1,HR911105A,HanRun,HR911105A,RJ45 with integrated magnetics and LEDs,THT,-,-,-,1500 Vrms (magnetics),-40..+85 C,1.8,1.1,0.8,E,designer estimate,hanrun HR911105A,Multi-source clones,Bel MagJack 08B0-1X1T-36-F (verify footprint)
+Y301,1,25MHz,Abracon,ABLS-25.000MHZ-B4-T,Crystal 25 MHz 18 pF,HC49-SD,-,-,-,-,-40..+85 C,0.45,0.28,0.2,E,designer estimate,abracon.com,Multi-source,"any 25 MHz HC49-SD 18 pF, ESR <= 40 ohm"
+J301,1,SWD,Samtec,FTSH-105-01-L-DV-K,Header 2x5 1.27 mm (Cortex debug),SMD,-,-,-,-,-40..+85 C,2.2,1.4,1.0,E,designer estimate,-,Single source,any 2x5 1.27 mm (may be unpopulated in production)
+J302,1,UART,Amphenol,77311-118-03LF,Header 1x3 2.54 mm,THT,-,-,-,-,-40..+85 C,0.2,0.1,0.06,E,designer estimate,-,Commodity,-
+SW301,1,TL3342,E-Switch,TL3342F160QG,Tactile switch (factory reset),SMD,12 V,50 mA,-,-,-40..+85 C,0.3,0.18,0.12,E,designer estimate,-,Multi-source,-
+"F101,F201",2,0.5A 63V,Littelfuse,0466.500NR,Fuse 0.5 A fast 63 V (auxiliary supply),1206,63 V,0.5 A,-,-,-40..+85 C,0.4,0.22,0.15,E,designer estimate,littelfuse.com 466,Multi-source class,-
+"D101,D201",2,SS14,onsemi,SS14,Schottky 1 A 40 V (5 V OR),SMA,40 V,1 A,-,-,-40..+85 C,0.15,0.06,0.03,E,designer estimate,-,Multi-source,-
+"D102,D202",2,BAT54WS,Nexperia,BAT54WS,Schottky 30 V (FLT sense),SOD-323,30 V,0.2 A,-,-,-40..+85 C,0.1,0.04,0.02,E,designer estimate,-,Multi-source,-
+"Q101,Q201",2,BSS138,onsemi,BSS138,N-MOSFET (SHDN pull-down),SOT-23,50 V,0.22 A,-,-,-40..+85 C,0.15,0.06,0.03,E,designer estimate,-,Multi-source,-
+"D301,D302",2,LED G/Y,Lite-On,LTST-C191KGKT / KSKT,"LED 0603 green (RUN), yellow (MODBUS)",0603,-,30 mA,-,-,-40..+85 C,0.25,0.08,0.04,E,designer estimate,-,Multi-source,-
+"TH101,TH201",2,10k NTC,Murata,NCP18XH103F03RB,NTC 10 k B3380,0603,-,-,-,-,-40..+85 C,0.2,0.08,0.05,E,designer estimate,-,Multi-source,-
+"C101,C201",2,10u 50V X7R,Murata,GRM32ER71H106KA12L,MLCC 10 uF 50 V X7R,1210,50 V,-,-,-,-40..+85 C,0.6,0.3,0.2,E,designer estimate,-,Multi-source,-
+"C104,C204",2,10u 16V Ta,KEMET,T491A106K016AT,Tantalum 10 uF 16 V (LDO stability),EIA-3216,16 V,-,-,-,-40..+85 C,0.35,0.18,0.12,E,designer estimate,-,Multi-source,-
+"C103,C203",2,1u 100V X7R,Murata,GRM31CR72A105KA01L,MLCC 1 uF 100 V X7R,1206,100 V,-,-,-,-40..+85 C,0.25,0.1,0.05,E,designer estimate,-,Multi-source,-
+C326,1,1n 2kV,KEMET,C1808C102KGRACTU,MLCC 1 nF 2 kV (RJ45 shield),1808,2 kV,-,-,-,-40..+85 C,0.6,0.35,0.25,E,designer estimate,-,Multi-source,-
+"C102,C202,C302,C315,C316",5,10u 10V,Murata,GRM21BR61A106KE19L,MLCC 10 uF 10 V,0805,10 V,-,-,-,-40..+85 C,0.15,0.05,0.03,E,designer estimate,-,Multi-source,-
+C301,1,22u 10V,Murata,GRM31CR61A226KE19L,MLCC 22 uF 10 V,1206,10 V,-,-,-,-40..+85 C,0.3,0.12,0.08,E,designer estimate,-,Multi-source,-
+"C305,C318",2,4.7u,Murata,GRM188R61A475KE15D,MLCC 4.7 uF 10 V,0603,10 V,-,-,-,-40..+85 C,0.1,0.03,0.02,E,designer estimate,-,Multi-source,-
+"C105,C106,C107,C109,C110,C205,C206,C207,C209,C210,C303,C304,C306,C307,C308,C309,C310,C311,C312,C313,C314,C317",22,100n,Murata,GRM188R71H104KA93D,MLCC 100 nF 50 V X7R,0603,50 V,-,-,-,-40..+85 C,0.1,0.01,0.005,E,designer estimate,-,Multi-source,-
+"C108,C208,C319,C325,C322,C323,C324,C320,C321",9,small MLCC,Murata,"GRM188 series (10n/22n/6.8n X7R, 18p C0G)",MLCC 0603 small values (see schematic per ref),0603,50 V,-,-,-,-40..+85 C,0.1,0.01,0.005,E,designer estimate,-,Multi-source,-
+L301,1,120R@100M,Murata,BLM18PG121SN1D,Ferrite bead (3V3A),0603,-,2 A,-,-,-40..+85 C,0.1,0.03,0.02,E,designer estimate,-,Multi-source,-
+"R106,R206",2,10k 0.1%,YAGEO,RT0603BRD0710KL,Resistor 0.1 % 0603 (IMON),0603,75 V,-,-,-,-40..+85 C,0.3,0.1,0.06,E,designer estimate,-,Multi-source,-
+"R101,R102,R201,R202,R103,R104,R203,R204,R105,R205,R107,R207,R108,R208,R109,R209,R110,R210,R111,R211,R112,R212,R113,R213,R301,R302,R303,R304,R305,R306,R307,R308,R309,R310,R311,R312",36,R 0603,YAGEO,RC0603FR-07 series,Resistors 1 % 0603 (values per schematic),0603,75 V,-,-,-,-40..+85 C,0.1,0.01,0.004,E,designer estimate,yageo.com RC series,Multi-source,-
+R313,1,1M,YAGEO,RC1206FR-071ML,Resistor 1 M 1206 (shield bleed),1206,200 V,-,-,-,-40..+85 C,0.1,0.01,0.005,E,designer estimate,-,Multi-source,-
+PCB,1,EPS-24DC v2,fab TBD,-,"PCB 205 x 180 mm, 2 layers, 2 oz outer, FR-4 1.6 mm, HASL LF, routed isolation slots",-,-,-,-,-,-,19.0,8.8,5.2,E,designer estimate (proto price per board in a 5-pc order),-,Many fabs,-
